@@ -1,34 +1,24 @@
-const mongoose = require('mongoose');
+const pg = require("pg");
 
-require('dotenv').config();
+require("dotenv").config();
 
 /**
  * -------------- DATABASE ----------------
  */
 
-/**
- * Connect to MongoDB Server using the connection string in the `.env` file.  To implement this, place the following
- * string into the `.env` file
- * 
- * DB_STRING=mongodb://<user>:<password>@localhost:27017/database_name
- */ 
-
-const conn = process.env.DB_STRING;
-
-const connection = mongoose.createConnection(conn, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true
+const pool = new pg.Pool({
+  connectionString: process.env.DB_STRING,
 });
 
-// Creates simple schema for a User.  The hash and salt are derived from the user's given password when they register
-const UserSchema = new mongoose.Schema({
-    username: String,
-    hash: String,
-    salt: String
-});
-
-
-const User = connection.model('User', UserSchema);
+// Create the users table if it doesn't already exist
+pool.query(`
+    CREATE TABLE IF NOT EXISTS users (
+        id SERIAL PRIMARY KEY,
+        username VARCHAR(255) UNIQUE NOT NULL,
+        hash TEXT NOT NULL,
+        salt TEXT NOT NULL
+    );
+    `);
 
 // Expose the connection
-module.exports = connection;
+module.exports = pool;
